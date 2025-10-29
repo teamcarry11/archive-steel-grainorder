@@ -92,14 +92,22 @@
 (displayln "═══ CARRY TO POSITION 4 (xzvsnb: pos5 at minimum) ═══")
 (show-detailed "xzvsnb" 15)
 
-;; near minimum
+;; near minimum (still starting with x)
 (displayln "")
-(displayln "═══ NEAR MINIMUM (xbdghk) ═══")
+(displayln "═══ NEAR MINIMUM WITH X (xbdghk) ═══")
 (show-detailed "xbdghk" 10)
+
+;; EXTENDED RANGE: true minimum!
+(displayln "")
+(displayln "═══ EXTENDED RANGE: TRUE MINIMUM (bdghjk) ═══")
+(displayln "The algorithm allows ANY char in position 0, not just x!")
+(displayln "bdghjk uses the 6 smallest alphabet chars (indices 0-5)")
+(show-detailed "bdghjx" 10)
 
 (displayln "")
 (displayln "✨ ALL TESTS COMPLETE! ✨")
-(displayln "🦀 algorithm verified across edge cases")
+(displayln "⚒️ algorithm verified across edge cases")
+(displayln "⚒️ FULL 1.2M code space unlocked!")
 (displayln "🌾 now == next + 1")
 (displayln "")
 

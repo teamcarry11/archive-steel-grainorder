@@ -9,6 +9,7 @@
 ;; ╚══════════════════════════════════════════════════════════════════════════╝
 
 (require-builtin steel/base)
+(require "grainorder-macros.scm")
 
 ;; ┌────────────────────────────────────────────────────────────────────────┐
 ;; │ WHY GRAINORDER EXISTS                                                   │
@@ -31,7 +32,7 @@
 ;; the core operation is `prev-grainorder`: given a code, what's the next
 ;; SMALLER one? smaller codes appear HIGHER in github's A→Z sort!
 ;;
-;; does this make sense? we're using alphabetical sorting to show time! 🦀
+;; does this make sense? we're using alphabetical sorting to show time! ⚒️
 
 ;; ┌────────────────────────────────────────────────────────────────────────┐
 ;; │ CONSTANTS                                                               │
@@ -88,7 +89,7 @@
               candidate)))))
 
 ;; ┌────────────────────────────────────────────────────────────────────────┐
-;; │ CORE ALGORITHM - prev-grainorder                                        │
+;; │ CORE ALGORITHM - prev-grainorder (reversed indexing, like place value!)│
 ;; └────────────────────────────────────────────────────────────────────────┘
 ;;
 ;; **this is the heart of grainorder!**
@@ -96,42 +97,56 @@
 ;; given a grainorder like "xzvsnm", return the next SMALLER one "xzvsnl".
 ;; smaller codes appear HIGHER in github's A→Z sort.
 ;;
-;; **algorithm:**
-;; 1. try to decrement position 5 (rightmost)
-;; 2. if we can't, carry left to position 4, then 3, 2, 1, 0
-;; 3. when we decrement position N, reset positions N+1..5 to LARGEST available
+;; **algorithm (using place-value thinking!):**
+;; 1. start at position 1 (rightmost, like "ones place")
+;; 2. try to decrement it
+;; 3. if we can't, CARRY LEFT to position 2 (like "tens place"), then 3, 4, 5, 6
+;; 4. when we decrement position N, reset positions (N-1)..1 to LARGEST available
 ;;
 ;; **why reset to largest?**
-;; this maximizes the "room" between grainorders! when we decrement position 4,
-;; we want positions 5 to be as LARGE as possible, giving us maximum space
-;; for future decrements of position 5.
+;; this maximizes the "room" between grainorders! when we decrement position 2,
+;; we want position 1 to be as LARGE as possible, giving us maximum space
+;; for future decrements.
 ;;
-;; **example: xzvsnb → ?**
-;;   pos5='b' (smallest in alphabet!)
-;;   can't decrement b, so carry left
-;;   pos4='n' → decrement to 'm' (next smaller not in "xzvs")
-;;   pos5: reset to LARGEST not in "xzvsm" = 'n'
+;; **example with "xzvsnb":**
+;;   x  z  v  s  n  b
+;;   6  5  4  3  2  1  ← positions (place-value style!)
+;;
+;;   position 1 = 'b' (smallest in alphabet!)
+;;   can't decrement b, so CARRY LEFT to position 2
+;;   position 2 = 'n' → decrement to 'm' (next smaller not in "xzvs")
+;;   position 1: reset to LARGEST not in "xzvsm" = 'n'
 ;;   result: xzvsmn ✓
+;;
+;; **true minimum: bdghjk**
+;;   b  d  g  h  j  k
+;;   6  5  4  3  2  1
+;;
+;;   when we try to decrement position 1 from 'k', we can't find anything smaller
+;;   we carry ALL THE WAY to position 6, still can't decrement
+;;   OVERFLOW! ⚒️
+;;
+;; does this feel like regular counting with carrying? that's the idea! 🌾
 
 (define (prev-grainorder current)
-  (let try-position ([pos 5])
-    (if (< pos 0)
-        #f  ; overflow!
-        (let* ([left (substring current 0 pos)]
-               [char-at-pos (string-ref current pos)]
-               [smaller (find-smaller char-at-pos left)])
+  (let try-position ([pos POS-START])  ; start at position 1 (rightmost, "ones place")
+    (if (> pos POS-END)
+        #f  ; overflow! we carried past position 6 (the deepest)
+        (let* ([left (left-of-pos pos current)]              ; everything to the left (deeper positions)
+               [char-here (char-at-pos pos current)]          ; character at this position
+               [smaller (find-smaller char-here left)])       ; try to find smaller unused char
           (if smaller
-              ;; found smaller char! use it and reset positions to right
-              (let reset-right ([p (+ pos 1)]
+              ;; found smaller char! use it and reset positions to right (shallower)
+              (let reset-right ([p (- pos 1)]                 ; start at position ONE SHALLOWER
                                  [built (string-append left (string smaller))])
-                (if (>= p 6)
-                    built
-                    (let ([largest (find-largest built)])
+                (if (< p POS-START)                           ; past position 1 (shallowest)?
+                    built                                      ; done!
+                    (let ([largest (find-largest built)])     ; find largest unused char
                       (if largest
-                          (reset-right (+ p 1) (string-append built (string largest)))
+                          (reset-right (- p 1) (string-append built (string largest)))
                           built))))
-              ;; no smaller char, carry left
-              (try-position (- pos 1)))))))
+              ;; no smaller char, carry LEFT (go deeper)
+              (try-position (+ pos 1)))))))
 
 ;; ┌────────────────────────────────────────────────────────────────────────┐
 ;; │ VALIDATION                                                              │
