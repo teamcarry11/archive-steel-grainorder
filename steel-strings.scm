@@ -130,7 +130,7 @@
 (define (string-split s delimiter)
   "split a string on a delimiter character.
   
-  example: (string-split 'hello-world' #\-) → ('hello' 'world')
+  example: (string-split \"hello-world\" #\\-) → (\"hello\" \"world\")
   
   algorithm:
   1. scan through string character by character
