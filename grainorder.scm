@@ -193,41 +193,84 @@
                 (loop (- pos 1) current-chars)))))))
 
 (define (prev-grainorder code)
-  "Calculate the previous grainorder in descending sequence.
+  "Calculate the previous grainorder (SMALLER alphabetically = NEWER in time).
   
-  TEACHING: This is the inverse of next-grainorder. If next-grainorder
-  gives you 'older' codes (descending), prev-grainorder gives you 'newer'
-  codes (ascending).
+  ALGORITHM (for newest=smallest, GitHub A→Z ascending sort):
+  1. Start at rightmost position (pos 5)
+  2. Try to decrement to next SMALLER character (b→x, d→b, g→d, etc.)
+  3. If hit 'b' (smallest char), we're at the limit for this position!
+     → CARRY LEFT: decrement position to the left (pos 4)
+     → RESET RIGHT: fill pos 5+ with LARGEST available chars
+  4. Repeat carry logic if needed (e.g., if pos 5,4 both hit 'b')
   
-  Why would we want both? Because sometimes you need to go backward in time!
-  Think of it like a time machine for your grainorder sequence. ⏰"
+  EXAMPLE: xzvskj → xzvskg (decrement last position j→g)
+  EXAMPLE: xzvskb → xzvsdb (hit 'b', carry: decrement k→d, reset b→z)
+  EXAMPLE: xzvsbb → xzvdzy (double carry: s→d, reset b→z, b→y)
   
-  (define (find-prev-char current used-chars direction)
-    "Find the previous valid character (going up in alphabet)"
-    (let* ([alphabet-chars *grainorder-alphabet*]
-           [current-idx (list-index alphabet-chars current)])
+  TEACHING: This is like counting BACKWARDS in base-13 with no repeating
+  digits! When you run out of room at one position, you 'borrow' from
+  the left and reset everything to the right with maximum values.
+  
+  Think of it like an odometer running in reverse, but where each digit
+  can only appear once across all positions. Does that make sense? 🌊"
+  
+  (define (find-smaller-char current used-chars)
+    "Find the next SMALLER character in the alphabet (for newest=smallest).
+    Goes: z→v→s→n→m→l→k→j→h→g→d→b→x (descending)"
+    (let* ([reversed-alphabet (reverse *grainorder-alphabet*)] ;; z,v,s,n,m,l,k,j,h,g,d,b,x
+           [current-idx (list-index reversed-alphabet current)])
       (if (not current-idx)
           #f
-          (let loop ([idx (- current-idx 1)])
-            (if (< idx 0)
-                #f
-                (let ([candidate (list-ref alphabet-chars idx)])
+          (let loop ([idx (+ current-idx 1)])
+            (if (>= idx (length reversed-alphabet))
+                #f  ;; no smaller char available
+                (let ([candidate (list-ref reversed-alphabet idx)])
                   (if (member candidate used-chars)
-                      (loop (- idx 1))
+                      (loop (+ idx 1))
                       candidate)))))))
+  
+  (define (fill-largest-chars used-chars count)
+    "Fill COUNT positions with the largest available chars (for reset after carry).
+    Example: if used-chars='(x z v s), we'd return (m l k) or similar"
+    (let* ([reversed-alphabet (reverse *grainorder-alphabet*)] ;; z,v,s,n,m,l,k,j,h,g,d,b,x
+           [available (filter (lambda (c) (not (member c used-chars))) 
+                             reversed-alphabet)])
+      (take available count)))
   
   (let* ([chars (string->list code)]
          [len (length chars)])
     (let loop ([pos (- len 1)]
                [current-chars chars])
       (if (< pos 0)
+          ;; Overflow! We've exhausted all grainorders (shouldn't happen in practice)
           #f
           (let* ([char-at-pos (list-ref current-chars pos)]
                  [used-chars (remove-at pos current-chars)]
-                 [prev-char (find-prev-char char-at-pos used-chars 'up)])
-            (if prev-char
-                (list->string (replace-at pos prev-char current-chars))
-                (loop (- pos 1) current-chars)))))))
+                 [smaller-char (find-smaller-char char-at-pos used-chars)])
+            (if smaller-char
+                ;; Found a smaller char! Update this position and we're done
+                (list->string (replace-at pos smaller-char current-chars))
+                
+                ;; Hit the limit (char-at-pos is 'b' or no smaller available)
+                ;; CARRY LEFT: decrement the previous position, reset this one
+                (if (= pos 0)
+                    #f  ;; can't carry any further left
+                    (let* ([left-pos (- pos 1)]
+                           [left-char (list-ref current-chars left-pos)]
+                           [left-used (remove-at left-pos current-chars)]
+                           [left-smaller (find-smaller-char left-char left-used)])
+                      (if left-smaller
+                          ;; Successfully decremented left position!
+                          ;; Now reset all positions to the right with LARGEST available
+                          (let* ([new-chars-left (replace-at left-pos left-smaller current-chars)]
+                                 [used-so-far (take new-chars-left (+ left-pos 1))]
+                                 [positions-to-fill (- len left-pos 1)]
+                                 [largest-chars (fill-largest-chars used-so-far positions-to-fill)]
+                                 [final-chars (append used-so-far largest-chars)])
+                            (list->string final-chars))
+                          
+                          ;; Left position also hit limit! Continue carrying further left
+                          (loop left-pos current-chars))))))))
 
 ;;; ═══════════════════════════════════════════════════════════════════════════
 ;;; ARCHIVE GRAINORDER (Special Convention)
@@ -426,4 +469,5 @@
 ;; If running as script, execute main
 (when (> (length (command-line)) 1)
   (grainorder-main (command-line)))
+
 
