@@ -329,12 +329,12 @@
 ;; - string-index (find position of substring)
 ;; - regex support (via rust FFI?)
 ;;
-;; does this give steel the string power it needs? 🦀⚡
+;; does this give steel the string power it needs? ⚒️⚡
 ;;
 ;; now == next + 1 🌾
 
 (displayln "\n╔════════════════════════════════════════════════════════════════════╗")
-(displayln "║  STEEL STRINGS MODULE LOADED! 🦀                                   ║")
+(displayln "║  STEEL STRINGS MODULE LOADED! ⚒️                                   ║")
 (displayln "║  python-like string operations for steel                           ║")
 (displayln "╚════════════════════════════════════════════════════════════════════╝\n")
 

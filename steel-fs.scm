@@ -36,7 +36,7 @@
 ;; we're basically wrapping rust's std::fs API in scheme-friendly functions.
 ;;
 ;; does this make sense? we're not reimplementing file ops - we're calling
-;; the rust ones that already exist! 🦀
+;; the rust ones that already exist! ⚒️
 
 ;; ┌────────────────────────────────────────────────────────────────────────┐
 ;; │ FILE LISTING - find files matching patterns                             │

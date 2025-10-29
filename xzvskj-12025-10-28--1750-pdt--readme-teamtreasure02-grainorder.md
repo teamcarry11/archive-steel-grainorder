@@ -204,7 +204,7 @@ xzvsmz → xzvsms  (s already used, skip)
 xzvsmz → xzvsmn  (n available! use it)
 ```
 
-this exhausts each position fully before carrying left, which maximizes our use of the available space! 🦀
+this exhausts each position fully before carrying left, which maximizes our use of the available space! ⚒️
 
 ### why "newest=smallest"?
 

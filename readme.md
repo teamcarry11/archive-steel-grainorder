@@ -273,7 +273,7 @@ this readme is grainmirrored to:
 - configurable grainorder length (6-char, 7-char, n-char via config.edn)
 - steel spec validation with clear error messages
 - grain-steel-stdlib repo (contribute missing functions upstream!)
-- full emoji replacement (🦀 → ⚒️)
+- full emoji replacement (⚒️ → ⚒️)
 
 ---
 
